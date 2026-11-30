@@ -1,0 +1,9 @@
+forge: native
+description: "Couche C entre RGL et SDL3 : une API de poignées entières, sans pointeurs"
+
+header: "shim/sdl3_shim.h"
+link: dynamic
+include: "include"
+sources: "shim/sdl3_shim.c"
+libraries: "windows:lib/windows-x64/SDL3.dll"
+system: "linux:SDL3"

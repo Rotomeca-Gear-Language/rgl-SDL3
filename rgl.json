@@ -1,0 +1,6 @@
+{
+    "name": "SDL3",
+    "version": "0.1.0",
+    "description": "SDL3 pour RGL : fenêtres, rendu 2D, clavier et souris",
+    "license": "MIT"
+}

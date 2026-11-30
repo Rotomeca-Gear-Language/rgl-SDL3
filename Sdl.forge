@@ -1,0 +1,195 @@
+forge: gears
+description: "L'API RGL de SDL3 : initialisation, fenêtres, rendu 2D et événements"
+
+import Native;
+
+/// Le numéro d'une fenêtre ouverte.
+ingot Window: uint;
+
+/// Le numéro d'un moteur de rendu 2D.
+ingot Renderer: uint;
+
+/// Ce qu'un événement annonce.
+enum EventKind {
+    /// Le programme doit se terminer (dernière fenêtre fermée, par exemple).
+    Quit,
+    /// Une fenêtre a reçu une demande de fermeture.
+    CloseRequested,
+    /// Une touche est enfoncée.
+    KeyDown,
+    /// Une touche est relâchée.
+    KeyUp,
+    /// La souris a bougé.
+    MouseMove,
+    /// Un bouton de la souris est enfoncé.
+    MouseDown,
+    /// Un bouton de la souris est relâché.
+    MouseUp,
+    /// La molette a tourné.
+    MouseWheel,
+    /// Une fenêtre a changé de taille.
+    WindowResized,
+    /// Un événement que ce paquet ne décrit pas encore.
+    Other
+}
+
+/// Un événement lu par `pollEvent`. Seuls les champs qui concernent son genre sont remplis, les autres valent zéro.
+mold Event {
+    /// Le genre de l'événement.
+    EventKind kind;
+    /// Le code de la touche (`KEY_*`), pour `KeyDown` et `KeyUp`.
+    int key;
+    /// Vrai si la touche se répète parce qu'elle reste enfoncée.
+    bool repeat;
+    /// Le bouton de la souris : 1 gauche, 2 milieu, 3 droit.
+    int button;
+    /// La position de la souris, en pixels de la fenêtre.
+    double x;
+    /// La position de la souris, en pixels de la fenêtre.
+    double y;
+    /// Le déplacement de la souris depuis le dernier événement.
+    double dx;
+    /// Le déplacement de la souris depuis le dernier événement.
+    double dy;
+    /// Le défilement horizontal de la molette.
+    double wheelX;
+    /// Le défilement vertical de la molette (positif vers l'avant).
+    double wheelY;
+    /// La nouvelle largeur de la fenêtre, pour `WindowResized`.
+    int width;
+    /// La nouvelle hauteur de la fenêtre, pour `WindowResized`.
+    int height;
+}
+
+/// La touche Entrée.
+const int KEY_RETURN: 40;
+/// La touche Échap.
+const int KEY_ESCAPE: 41;
+/// La barre d'espace.
+const int KEY_SPACE: 44;
+/// La flèche droite.
+const int KEY_RIGHT: 79;
+/// La flèche gauche.
+const int KEY_LEFT: 80;
+/// La flèche bas.
+const int KEY_DOWN: 81;
+/// La flèche haut.
+const int KEY_UP: 82;
+/// La touche A (les autres lettres suivent : B vaut 5, jusqu'à Z qui vaut 29).
+const int KEY_A: 4;
+
+/// Initialise SDL (la vidéo). Rend `true` si c'est fait ; sinon `error()` dit pourquoi.
+gear init(): bool => Native.sdl3_init() eq 1;
+
+/// Ferme tout ce qui est ouvert et arrête SDL.
+gear quit(): void {
+    Native.sdl3_quit();
+}
+
+/// Le dernier message d'erreur de SDL.
+gear error(): string => Native.sdl3_error();
+
+/// La version de SDL sous la forme `majeur * 1000000 + mineur * 1000 + micro`.
+gear version(): int => Native.sdl3_version();
+
+/// Ouvre une fenêtre. Rend `null` si SDL n'y arrive pas (voir `error()`).
+gear createWindow(string title, int width, int height, bool resizable): Window? {
+    uint handle: Native.sdl3_window_create(title, width, height, resizable ? 1 : 0);
+    if (handle eq 0) {
+        return null;
+    }
+    return Window(handle);
+}
+
+/// Ferme une fenêtre.
+gear destroyWindow(Window window): void {
+    Native.sdl3_window_destroy(window°);
+}
+
+/// Change le titre d'une fenêtre.
+gear setTitle(Window window, string title): void {
+    Native.sdl3_window_set_title(window°, title);
+}
+
+/// La largeur d'une fenêtre, en pixels.
+gear windowWidth(Window window): int => Native.sdl3_window_width(window°);
+
+/// La hauteur d'une fenêtre, en pixels.
+gear windowHeight(Window window): int => Native.sdl3_window_height(window°);
+
+/// Crée le moteur de rendu 2D d'une fenêtre. Rend `null` si SDL n'y arrive pas (voir `error()`).
+gear createRenderer(Window window): Renderer? {
+    uint handle: Native.sdl3_renderer_create(window°);
+    if (handle eq 0) {
+        return null;
+    }
+    return Renderer(handle);
+}
+
+/// Détruit un moteur de rendu.
+gear destroyRenderer(Renderer renderer): void {
+    Native.sdl3_renderer_destroy(renderer°);
+}
+
+/// Choisit la couleur de dessin (chaque composante va de 0 à 255).
+gear setColor(Renderer renderer, int r, int g, int b, int a): void {
+    Native.sdl3_renderer_color(renderer°, r, g, b, a);
+}
+
+/// Remplit toute la fenêtre avec la couleur de dessin.
+gear clear(Renderer renderer): void {
+    Native.sdl3_renderer_clear(renderer°);
+}
+
+/// Dessine un rectangle plein avec la couleur de dessin.
+gear fillRect(Renderer renderer, double x, double y, double width, double height): void {
+    Native.sdl3_renderer_rect(renderer°, x, y, width, height);
+}
+
+/// Montre ce qui a été dessiné.
+gear present(Renderer renderer): void {
+    Native.sdl3_renderer_present(renderer°);
+}
+
+/// Le temps écoulé depuis le démarrage de SDL, en millisecondes.
+gear ticks(): ulong => Native.sdl3_ticks();
+
+/// Attend ce nombre de millisecondes.
+gear delay(uint milliseconds): void {
+    Native.sdl3_delay(milliseconds);
+}
+
+gear _kindOf(int code): EventKind => match (code) {
+    case 1 |> EventKind.Quit;
+    case 2 |> EventKind.KeyDown;
+    case 3 |> EventKind.KeyUp;
+    case 4 |> EventKind.MouseMove;
+    case 5 |> EventKind.MouseDown;
+    case 6 |> EventKind.MouseUp;
+    case 7 |> EventKind.MouseWheel;
+    case 8 |> EventKind.WindowResized;
+    case 10 |> EventKind.CloseRequested;
+    default |> EventKind.Other;
+};
+
+/// Lit le prochain événement en attente. Rend `null` quand il n'y en a plus.
+gear pollEvent(): Event? {
+    int code: Native.sdl3_poll();
+    if (code eq 0) {
+        return null;
+    }
+    return {
+        kind: _kindOf(code),
+        key: Native.sdl3_event_key(),
+        repeat: Native.sdl3_event_repeat() eq 1,
+        button: Native.sdl3_event_button(),
+        x: Native.sdl3_event_x(),
+        y: Native.sdl3_event_y(),
+        dx: Native.sdl3_event_dx(),
+        dy: Native.sdl3_event_dy(),
+        wheelX: Native.sdl3_event_wheel_x(),
+        wheelY: Native.sdl3_event_wheel_y(),
+        width: Native.sdl3_event_width(),
+        height: Native.sdl3_event_height()
+    };
+}
