@@ -59,7 +59,7 @@ Initialisation, fenêtres, rendu 2D (couleur, effacer, rectangle plein, présent
 
 ## Une boucle de jeu en RGL
 
-RGL n'a pas de `while` : la boucle est un gear qui s'appelle lui-même en dernière instruction (`return _loop(…)`). Le compilateur la transforme en vraie boucle, mais seulement si ce gear n'appelle **aucun autre gear récursif** ; sinon la profondeur est limitée (200 par défaut). Lis donc les événements dans le gear de la boucle elle-même, comme dans la démo.
+RGL n'a pas de `while` : la boucle est un gear qui s'appelle lui-même en dernière instruction (`return _loop(…)`). Le compilateur la transforme en vraie boucle, mais seulement si ce gear n'appelle **aucun autre gear récursif** ; sinon la profondeur est limitée (200 par défaut). Ou alors, avec un guard dans un train avec `*`.
 
 ## Mise à jour de SDL
 
