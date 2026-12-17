@@ -2,7 +2,7 @@
 
 Fenêtres, rendu 2D, clavier et souris avec [SDL3](https://libsdl.org), pour RGL.
 
-Le paquet embarque SDL 3.4.20 (en-têtes et `SDL3.dll` pour Windows x64, licence zlib dans `third_party/`) et une fine couche C (`shim/`) qui garde les pointeurs de SDL de son côté : RGL ne voit que des numéros de fenêtre et de rendu. Les événements se lisent par sondage (`pollEvent`).
+Le paquet embarque SDL 3.4.20 (en-têtes, `SDL3.dll` pour Windows x64 et `libSDL3.so.0` pour Linux x86_64, licence zlib dans `third_party/`) et une fine couche C (`shim/`) qui garde les pointeurs de SDL de son côté : RGL ne voit que des numéros de fenêtre et de rendu. Les événements se lisent par sondage (`pollEvent`).
 
 ## Installer
 
@@ -21,7 +21,7 @@ Le paquet contient du C et une bibliothèque précompilée : le projet doit les 
 }
 ```
 
-`SDL3.dll` est copiée à côté de l'exécutable. Sous Linux, le paquet lie la bibliothèque `SDL3` du système (pas encore essayé).
+`SDL3.dll` (Windows) ou `libSDL3.so.0` (Linux x86_64) est copiée à côté de l'exécutable. Sous Linux, il faut que le chargeur la trouve à l'exécution : lancer le programme avec `LD_LIBRARY_PATH=.` (le lien n'ajoute pas de `rpath`). Voir `third_party/README-linux.md` pour les détails de cette bibliothèque (version, options de build, empreinte).
 
 ## Utiliser
 
