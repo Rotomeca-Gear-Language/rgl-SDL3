@@ -5,5 +5,4 @@ header: "shim/sdl3_shim.h"
 link: dynamic
 include: "include"
 sources: "shim/sdl3_shim.c"
-libraries: "windows:lib/windows-x64/SDL3.dll"
-system: "linux:SDL3"
+libraries: ["windows:lib/windows-x64/SDL3.dll", "linux:lib/linux-x64/libSDL3.so.0"]
