@@ -9,6 +9,9 @@ ingot Window: uint;
 /// Le numéro d'un moteur de rendu 2D.
 ingot Renderer: uint;
 
+/// Le numéro d'une manette (celui que SDL donne à l'événement « ajoutée »).
+ingot Gamepad: uint;
+
 /// Ce qu'un événement annonce.
 enum EventKind {
     /// Le programme doit se terminer (dernière fenêtre fermée, par exemple).
@@ -29,8 +32,35 @@ enum EventKind {
     MouseWheel,
     /// Une fenêtre a changé de taille.
     WindowResized,
+    /// Une manette est branchée : l'ouvrir avec `openGamepad` pour recevoir ses boutons.
+    GamepadAdded,
+    /// Une manette est débranchée.
+    GamepadRemoved,
+    /// Un bouton de manette est enfoncé.
+    GamepadButtonDown,
+    /// Un bouton de manette est relâché.
+    GamepadButtonUp,
+    /// Un stick ou une gâchette a bougé.
+    GamepadAxis,
     /// Un événement que ce paquet ne décrit pas encore.
     Other
+}
+
+/// La famille d'une manette, pour choisir les icônes et l'inversion A/B des manettes Nintendo.
+enum GamepadType {
+    Unknown,
+    Standard,
+    Xbox360,
+    XboxOne,
+    Ps3,
+    Ps4,
+    Ps5,
+    SwitchPro,
+    JoyConLeft,
+    JoyConRight,
+    JoyConPair,
+    GameCube,
+    Steam
 }
 
 /// Un événement lu par `pollEvent`. Seuls les champs qui concernent son genre sont remplis, les autres valent zéro.
@@ -59,6 +89,14 @@ mold Event {
     int width;
     /// La nouvelle hauteur de la fenêtre, pour `WindowResized`.
     int height;
+    /// La manette concernée (`0` si l'événement n'en concerne pas), pour les événements `Gamepad*`.
+    uint gamepad;
+    /// Le bouton de manette (`PAD_*`), pour `GamepadButtonDown` et `GamepadButtonUp`.
+    int gamepadButton;
+    /// L'axe de manette (`AXIS_*`), pour `GamepadAxis`.
+    int gamepadAxis;
+    /// La position de l'axe, de -1 à 1 pour un stick et de 0 à 1 pour une gâchette, pour `GamepadAxis`.
+    double axisValue;
 }
 
 /// La touche Entrée.
@@ -75,6 +113,50 @@ const int KEY_LEFT: 80;
 const int KEY_DOWN: 81;
 /// La flèche haut.
 const int KEY_UP: 82;
+/// Le bouton du bas (A sur Xbox, croix sur PlayStation). Les boutons suivent `SDL_GamepadButton`.
+const int PAD_SOUTH: 0;
+/// Le bouton de droite (B sur Xbox, rond sur PlayStation).
+const int PAD_EAST: 1;
+/// Le bouton de gauche (X sur Xbox, carré sur PlayStation).
+const int PAD_WEST: 2;
+/// Le bouton du haut (Y sur Xbox, triangle sur PlayStation).
+const int PAD_NORTH: 3;
+/// Le bouton Retour / Select.
+const int PAD_BACK: 4;
+/// Le bouton central (Guide, Home).
+const int PAD_GUIDE: 5;
+/// Le bouton Start / Menu.
+const int PAD_START: 6;
+/// Le clic du stick gauche.
+const int PAD_LEFT_STICK: 7;
+/// Le clic du stick droit.
+const int PAD_RIGHT_STICK: 8;
+/// La gâchette haute gauche.
+const int PAD_LEFT_SHOULDER: 9;
+/// La gâchette haute droite.
+const int PAD_RIGHT_SHOULDER: 10;
+/// La croix directionnelle, haut.
+const int PAD_DPAD_UP: 11;
+/// La croix directionnelle, bas.
+const int PAD_DPAD_DOWN: 12;
+/// La croix directionnelle, gauche.
+const int PAD_DPAD_LEFT: 13;
+/// La croix directionnelle, droite.
+const int PAD_DPAD_RIGHT: 14;
+
+/// Le stick gauche, axe horizontal (positif vers la droite).
+const int AXIS_LEFT_X: 0;
+/// Le stick gauche, axe vertical (positif vers le bas).
+const int AXIS_LEFT_Y: 1;
+/// Le stick droit, axe horizontal.
+const int AXIS_RIGHT_X: 2;
+/// Le stick droit, axe vertical.
+const int AXIS_RIGHT_Y: 3;
+/// La gâchette gauche (de 0 à 1).
+const int AXIS_LEFT_TRIGGER: 4;
+/// La gâchette droite (de 0 à 1).
+const int AXIS_RIGHT_TRIGGER: 5;
+
 /// La touche A (les autres lettres suivent : B vaut 5, jusqu'à Z qui vaut 29).
 const int KEY_A: 4;
 
@@ -116,6 +198,106 @@ gear windowWidth(Window window): int => Native.sdl3_window_width(window°);
 
 /// La hauteur d'une fenêtre, en pixels.
 gear windowHeight(Window window): int => Native.sdl3_window_height(window°);
+
+/// La largeur d'une fenêtre en pixels réels (différente de `windowWidth` sur un écran à forte densité). À utiliser pour la chaîne d'affichage Vulkan.
+gear windowPixelWidth(Window window): int => Native.sdl3_window_pixel_width(window°);
+
+/// La hauteur d'une fenêtre en pixels réels.
+gear windowPixelHeight(Window window): int => Native.sdl3_window_pixel_height(window°);
+
+/// Charge la bibliothèque Vulkan du système. Rend `false` s'il n'y en a pas (voir `error()`) : le moteur doit alors se replier sur OpenGL.
+gear vulkanLoad(): bool => Native.sdl3_vulkan_load() eq 1;
+
+/// Décharge la bibliothèque Vulkan.
+gear vulkanUnload(): void {
+    Native.sdl3_vulkan_unload();
+}
+
+/// L'adresse de `vkGetInstanceProcAddr`, à donner à volk. Vaut `0` tant que `vulkanLoad` n'a pas réussi.
+gear vulkanProcAddr(): ulong => Native.sdl3_vulkan_proc_addr();
+
+/// Ouvre une fenêtre qui peut recevoir une surface Vulkan. Appeler `vulkanLoad` d'abord. Rend `null` si SDL n'y arrive pas (voir `error()`).
+gear createVulkanWindow(string title, int width, int height, bool resizable): Window? {
+    uint handle: Native.sdl3_window_create_vulkan(title, width, height, resizable ? 1 : 0);
+    if (handle eq 0) {
+        return null;
+    }
+    return Window(handle);
+}
+
+/// Le nombre d'extensions d'instance Vulkan que SDL exige pour afficher dans une fenêtre.
+gear vulkanExtensionCount(): int => Native.sdl3_vulkan_extension_count();
+
+/// Le nom de l'extension d'instance Vulkan numéro `index` (de 0 à `vulkanExtensionCount() - 1`).
+gear vulkanExtension(int index): string => Native.sdl3_vulkan_extension(index);
+
+/// Crée la surface Vulkan d'une fenêtre. `instance` est le `VkInstance` sous forme d'entier. Rend `0` en cas d'échec (voir `error()`).
+gear vulkanCreateSurface(Window window, ulong instance): ulong => Native.sdl3_vulkan_create_surface(window°, instance);
+
+/// Détruit une surface Vulkan, avant l'instance.
+gear vulkanDestroySurface(ulong instance, ulong surface): void {
+    Native.sdl3_vulkan_destroy_surface(instance, surface);
+}
+
+/// Vrai si cette famille de files du périphérique physique peut présenter dans une fenêtre SDL.
+gear vulkanPresentationSupport(ulong instance, ulong physicalDevice, uint queueFamily): bool => Native.sdl3_vulkan_presentation_support(instance, physicalDevice, queueFamily) eq 1;
+
+/// Vrai si le système sait lire les manettes. Sinon le clavier et la souris restent disponibles.
+gear gamepadsAvailable(): bool => Native.sdl3_gamepads_available() eq 1;
+
+/// Le nombre de manettes branchées.
+gear gamepadCount(): int => Native.sdl3_gamepad_count();
+
+/// La manette numéro `index` (de 0 à `gamepadCount() - 1`). Rend `null` si l'index est hors limites.
+gear gamepadAt(int index): Gamepad? {
+    uint id: Native.sdl3_gamepad_id_at(index);
+    if (id eq 0) {
+        return null;
+    }
+    return Gamepad(id);
+}
+
+/// Ouvre une manette pour recevoir ses boutons et ses axes. À faire à l'événement `GamepadAdded` et pour celles déjà branchées au démarrage.
+gear openGamepad(Gamepad gamepad): bool => Native.sdl3_gamepad_open(gamepad°) eq 1;
+
+/// Ferme une manette.
+gear closeGamepad(Gamepad gamepad): void {
+    Native.sdl3_gamepad_close(gamepad°);
+}
+
+/// Le nom d'une manette, tel que le système la décrit.
+gear gamepadName(Gamepad gamepad): string => Native.sdl3_gamepad_name(gamepad°);
+
+gear _padTypeOf(int code): GamepadType => match (code) {
+    case 1 |> GamepadType.Standard;
+    case 2 |> GamepadType.Xbox360;
+    case 3 |> GamepadType.XboxOne;
+    case 4 |> GamepadType.Ps3;
+    case 5 |> GamepadType.Ps4;
+    case 6 |> GamepadType.Ps5;
+    case 7 |> GamepadType.SwitchPro;
+    case 8 |> GamepadType.JoyConLeft;
+    case 9 |> GamepadType.JoyConRight;
+    case 10 |> GamepadType.JoyConPair;
+    case 11 |> GamepadType.GameCube;
+    case 12 |> GamepadType.Steam;
+    default |> GamepadType.Unknown;
+};
+
+/// La famille d'une manette.
+gear gamepadType(Gamepad gamepad): GamepadType => _padTypeOf(Native.sdl3_gamepad_type(gamepad°));
+
+/// Vrai si ce bouton (`PAD_*`) est enfoncé. La manette doit être ouverte.
+gear gamepadButton(Gamepad gamepad, int button): bool => Native.sdl3_gamepad_button(gamepad°, button) eq 1;
+
+/// La position d'un axe (`AXIS_*`) : de -1 à 1 pour un stick, de 0 à 1 pour une gâchette. La manette doit être ouverte. Aucune zone morte n'est appliquée.
+gear gamepadAxis(Gamepad gamepad, int axis): double => Native.sdl3_gamepad_axis(gamepad°, axis);
+
+/// L'étiquette que porte ce bouton sur la manette : 1 A, 2 B, 3 X, 4 Y, 5 croix, 6 rond, 7 carré, 8 triangle, 0 inconnue. Sert aux icônes et à l'inversion A/B des manettes Nintendo.
+gear gamepadButtonLabel(Gamepad gamepad, int button): int => Native.sdl3_gamepad_button_label(gamepad°, button);
+
+/// Fait vibrer une manette (intensités de 0 à 65535, durée en millisecondes). Rend `false` si elle ne vibre pas.
+gear rumble(Gamepad gamepad, int low, int high, uint milliseconds): bool => Native.sdl3_gamepad_rumble(gamepad°, low, high, milliseconds) eq 1;
 
 /// Crée le moteur de rendu 2D d'une fenêtre. Rend `null` si SDL n'y arrive pas (voir `error()`).
 gear createRenderer(Window window): Renderer? {
@@ -169,6 +351,11 @@ gear _kindOf(int code): EventKind => match (code) {
     case 7 |> EventKind.MouseWheel;
     case 8 |> EventKind.WindowResized;
     case 10 |> EventKind.CloseRequested;
+    case 11 |> EventKind.GamepadAdded;
+    case 12 |> EventKind.GamepadRemoved;
+    case 13 |> EventKind.GamepadButtonDown;
+    case 14 |> EventKind.GamepadButtonUp;
+    case 15 |> EventKind.GamepadAxis;
     default |> EventKind.Other;
 };
 
@@ -190,6 +377,10 @@ gear pollEvent(): Event? {
         wheelX: Native.sdl3_event_wheel_x(),
         wheelY: Native.sdl3_event_wheel_y(),
         width: Native.sdl3_event_width(),
-        height: Native.sdl3_event_height()
+        height: Native.sdl3_event_height(),
+        gamepad: Native.sdl3_event_gamepad(),
+        gamepadButton: Native.sdl3_event_gamepad_button(),
+        gamepadAxis: Native.sdl3_event_gamepad_axis(),
+        axisValue: Native.sdl3_event_gamepad_value()
     };
 }
