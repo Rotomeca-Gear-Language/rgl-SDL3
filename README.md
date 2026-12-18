@@ -1,5 +1,11 @@
 # SDL3 pour RGL
 
+[![docs](https://github.com/Rotomeca-Gear-Language/rgl-SDL3/actions/workflows/docs.yml/badge.svg)](https://github.com/Rotomeca-Gear-Language/rgl-SDL3/actions/workflows/docs.yml)
+[![version](https://img.shields.io/github/v/release/Rotomeca-Gear-Language/rgl-SDL3?label=version)](https://github.com/Rotomeca-Gear-Language/rgl-SDL3/releases)
+[![licence MIT](https://img.shields.io/github/license/Rotomeca-Gear-Language/rgl-SDL3)](LICENSE)
+[![SDL 3.4.20](https://img.shields.io/badge/SDL-3.4.20-blue)](https://libsdl.org)
+[![Windows x64 | Linux x86_64](https://img.shields.io/badge/plateformes-Windows%20x64%20%7C%20Linux%20x86__64-lightgrey)](#installer)
+
 Fenêtres, rendu 2D, clavier, souris, manettes et surface Vulkan avec [SDL3](https://libsdl.org), pour RGL.
 
 Le paquet embarque SDL 3.4.20 (en-têtes, `SDL3.dll` pour Windows x64 et `libSDL3.so.0` pour Linux x86_64, licence zlib dans `third_party/`) et une fine couche C (`shim/`) qui garde les pointeurs de SDL de son côté : RGL ne voit que des numéros de fenêtre et de rendu. Les événements se lisent par sondage (`pollEvent`).
