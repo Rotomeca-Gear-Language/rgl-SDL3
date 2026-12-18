@@ -53,3 +53,30 @@ jobs:
           name: documentation
           path: ${{ runner.temp }}/docs-project/out/docs/
           if-no-files-found: error
+
+      # Le site : la page statique du dépôt et les fichiers générés, côte à côte.
+      - name: Assembler le site
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          cp docs/index.html "$RUNNER_TEMP/site/"
+          cp "$RUNNER_TEMP/docs-project/out/docs/"api.* "$RUNNER_TEMP/site/"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+
+  # Seul ce job, et seulement après une fusion sur main, publie la page.
+  publish:
+    if: github.event_name == 'push'
+    needs: docs
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
