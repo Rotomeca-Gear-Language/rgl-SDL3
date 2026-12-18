@@ -1,6 +1,6 @@
 # SDL3 pour RGL
 
-Fenêtres, rendu 2D, clavier et souris avec [SDL3](https://libsdl.org), pour RGL.
+Fenêtres, rendu 2D, clavier, souris, manettes et surface Vulkan avec [SDL3](https://libsdl.org), pour RGL.
 
 Le paquet embarque SDL 3.4.20 (en-têtes, `SDL3.dll` pour Windows x64 et `libSDL3.so.0` pour Linux x86_64, licence zlib dans `third_party/`) et une fine couche C (`shim/`) qui garde les pointeurs de SDL de son côté : RGL ne voit que des numéros de fenêtre et de rendu. Les événements se lisent par sondage (`pollEvent`).
 
@@ -55,7 +55,12 @@ Voir `rgl-SDL3-demo` pour un carré que l'on déplace aux flèches.
 
 ## Ce qui est couvert
 
-Initialisation, fenêtres, rendu 2D (couleur, effacer, rectangle plein, présenter), événements (quitter, clavier, souris, molette, redimensionnement), temps et attente. Le reste de SDL3 (audio, manettes, images, texte) n'est pas encore là.
+Initialisation, fenêtres, rendu 2D (couleur, effacer, rectangle plein, présenter), événements (quitter, clavier, souris, molette, redimensionnement), temps et attente, plus depuis 0.2.0 :
+
+- **Manettes** : branchement et débranchement (`GamepadAdded`, `GamepadRemoved`), boutons (`PAD_*`) et axes (`AXIS_*`) par événements ou par lecture d'état, famille (`gamepadType`), étiquette d'un bouton (A/B/croix/rond, pour l'inversion Nintendo), vibration. Le sous-système est facultatif : sans lui, `gamepadsAvailable()` rend `false` et le reste fonctionne. Aucune zone morte n'est appliquée ; la réassignation est à la charge de l'appelant.
+- **Vulkan** : `vulkanLoad`, `vulkanProcAddr` (pour volk), `createVulkanWindow`, extensions d'instance exigées, `vulkanCreateSurface` / `vulkanDestroySurface`, `vulkanPresentationSupport`, `windowPixelWidth` / `windowPixelHeight`. Les poignées Vulkan passent en `ulong`. SDL ne crée ni instance ni périphérique : c'est le rôle de volk et vk-bootstrap.
+
+Le reste de SDL3 (audio, images, texte, tactile) n'est pas encore là.
 
 ## Une boucle de jeu en RGL
 
